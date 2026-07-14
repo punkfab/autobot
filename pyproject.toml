@@ -1,0 +1,16 @@
+[project]
+name = "autobot"
+version = "0.0.0"
+description = "Task-specific robot configuration search — pick/arrange/tune building blocks from the robot-* spokes, simulate the machine doing the task, iterate the config for fitness."
+requires-python = ">=3.10"
+dependencies = [
+    "mujoco>=3.9",   # the simulator + MjSpec attach (block composition) + Jacobian IK
+    "numpy>=1.26",   # geometry + kinematics math
+]
+
+# autobot composes the robot-* spokes BY REFERENCE (see cells.yaml). It does not
+# vendor their code: omni_kinematics is imported from ../robot-locomotion, and the
+# SO-101 arm MJCF is loaded from ../../dnewcome/so101-lab. Clone those siblings.
+
+[tool.uv]
+package = false

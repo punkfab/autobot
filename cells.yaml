@@ -1,0 +1,44 @@
+# External spokes — composed BY REFERENCE, never forked.
+#
+# autobot is a DESIGN-SEARCH layer, a peer to software-mfg. It does not own any
+# robot hardware design; it treats each robot-* spoke as a menu of building blocks
+# and searches over combinations of them for a task. Each spoke stays the single
+# source of truth: autobot imports the spoke's OWN kinematics / MJCF / parameters
+# so a design change upstream flows through automatically.
+#
+# Resolution + existence-checking lives in autobot/cells.py (env vars override the
+# default relative paths, e.g. AUTOBOT_ROBOT_LOCOMOTION=/abs/path).
+
+cells:
+  # The holonomic base: 3-omni-wheel tripod. autobot imports its body-twist<->wheel
+  # kinematics directly (numpy-only, no hardware deps) to size the base and gate
+  # commanded wheel speeds against the STS3215 limit.
+  robot-locomotion:
+    path: ../robot-locomotion
+    syspath: [bridge]
+    provides: omni_kinematics (OmniGeometry, body_to_wheels, wheels_to_raw)
+
+  # The vertical lift: a linear actuator gives the body stack its z-reach axis
+  # (horizontal reach borrows from the mobile base; vertical reach has no base
+  # solution and must live in the body). v1 uses a prismatic proxy parameterised
+  # by this cell's stroke; the real actuator geometry lands later.
+  robot-actuators:
+    path: ../../dnewcome/robot-actuators
+    module: linear/actuator.py
+    provides: linear actuator (vertical lift stroke)
+
+  # End effectors: parametric grippers. v1 models the effector as a mass + grasp
+  # site (the SO-101 already carries a gripper); real effector geometry lands later.
+  robot-effectors:
+    path: ../../dnewcome/robot-effectors
+    provides: gripper / end-effector parts (build123d)
+
+  # The arm: SO-101 5-DOF. Ships its own MuJoCo model with named mate sites, so
+  # autobot attaches it directly and does IK with MuJoCo's Jacobian — no placo /
+  # lerobot dependency needed for the search.
+  so101-lab:
+    path: ../../dnewcome/so101-lab
+    mjcf: urdf/so101_new_calib.xml
+    mount_site: baseframe        # where the arm bolts to the body stack
+    tip_site: gripperframe       # the end-effector frame (IK target)
+    provides: SO-101 5-DOF arm MJCF + mate frames
